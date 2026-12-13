@@ -50,7 +50,7 @@ runs:
           # (those, the scripts that make it, DarwinBoot's packed_ramdisk, the APFS tools); KDK_KEY: out/x12377/kdk's cache
           python3 -c "
         import hashlib, json
-        c = json.load(open('configs/product-k27.json'))
+        c = json.load(open('configs/product-%s.json' % __import__('os').environ.get('MACOS_PRODUCT','k27')))
         lock = json.load(open('configs/env.lock.json'))
         h = hashlib.sha256(json.dumps(c['inputs'], sort_keys=True).encode())
         for s in c['inputs']['ipsws']:
