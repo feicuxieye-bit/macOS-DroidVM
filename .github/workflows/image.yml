@@ -238,6 +238,20 @@ jobs:
           path: ${{ runner.temp }}/kc/kc.tar.zst.enc.000
           archive: false
           retention-days: 1
+      - name: The generated display ABI
+        if: always()
+        working-directory: ws
+        run: |
+          mkdir -p "$RUNNER_TEMP/abi"
+          for f in out/k27/IOMobileFramebufferABI.generated.h out/k27/IOMobileFramebufferABI.diff; do
+            if [ -e "$f" ]; then cp "$f" "$RUNNER_TEMP/abi/"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-abi
+          path: ${{ runner.temp }}/abi
+          if-no-files-found: ignore
       - name: Collect logs
         if: always()
         working-directory: ws

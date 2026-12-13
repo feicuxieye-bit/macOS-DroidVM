@@ -11,8 +11,20 @@ K27=$(cd "$(dirname "$0")" && pwd); M=$(dirname "$K27"); D=$M/overlay/kext/Droid
 VGPU_REF=59ec0a814ea407f0f635af0ceb30d5147414ee15   # Droid-VM/UniXNU-droidvm wip/hackintosh, 2026-11-02
 ABI=$M/out/x12377/src-gpu/drivers/NativeAdreno
 [ -f $ABI/DroidVMVirtgpuABI.h ] || { echo "no $ABI/DroidVMVirtgpuABI.h: run scripts/build-droidvm-gpu.py first"; exit 1; }
-python3 $M/scripts/gen-iomfb-abi.py $M/out/kc/kc27.bin $D/IOMobileFramebufferABI.h
-git -C $M diff --quiet -- $D/IOMobileFramebufferABI.h || { echo "$D/IOMobileFramebufferABI.h changed: the 27 collection's ABI moved"; exit 1; }
+# The ABI header is regenerated from the product's own kernel collection. When it differs from the committed one
+# (another macOS build than the one it was generated from), the regenerated one is the truth for THIS product:
+# keep it, report it and continue, unless IOMFB_ABI_STRICT=1 asks for the old refusal.
+if [ "${IOMFB_ABI_STRICT:-0}" = 1 ]; then
+  python3 $M/scripts/gen-iomfb-abi.py $M/out/kc/kc27.bin $D/IOMobileFramebufferABI.h
+  git -C $M diff --quiet -- $D/IOMobileFramebufferABI.h || { echo "$D/IOMobileFramebufferABI.h changed: the 27 collection's ABI moved"; exit 1; }
+else
+  python3 $M/scripts/gen-iomfb-abi.py $M/out/kc/kc27.bin "$M/out/k27/IOMobileFramebufferABI.generated.h"
+  if ! cmp -s "$M/out/k27/IOMobileFramebufferABI.generated.h" $D/IOMobileFramebufferABI.h; then
+    echo "note: $D/IOMobileFramebufferABI.h differs from product ${MACOS_TAG:-?}'s collection; using the regenerated one"
+    diff -u $D/IOMobileFramebufferABI.h "$M/out/k27/IOMobileFramebufferABI.generated.h" > "$M/out/k27/IOMobileFramebufferABI.diff" || true
+    cp "$M/out/k27/IOMobileFramebufferABI.generated.h" $D/IOMobileFramebufferABI.h
+  fi
+fi
 V=$M/out/k27/src/DroidVMVirtioGpu; mkdir -p $V
 for name in DroidVMVirtioGpu.h DroidVMVirtioGpu.cpp DroidVMVirtioGpu3D.cpp; do
   git -C $M/sources/UniXNU-droidvm show $VGPU_REF:package/$name > $V/$name
