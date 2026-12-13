@@ -486,9 +486,15 @@ def build(args):
         # kmod_info_t is packed: address sits at +156 and is the one raw (unchained) absolute address a kext carries; OSKext adds the slide to it
         at = old_off(kmod_info[name] & (2 ** 64 - 1)) + 156
         address, = struct.unpack_from('<Q', image, at)
-        if address != kc.entries[name]['va']:
-            raise SystemExit(f'{name}: kmod_info.address {address:#x} is not the header address')
-        struct.pack_into('<Q', image, at, address + shift)
+        if address == 0:
+            # Some builds (macOS 27.0.1 / 26A434's AppleDiskImages2) carry 0 here: the field is filled at runtime
+            # rather than prelinked. Write the header's address instead of failing on a value Apple itself left empty.
+            print(f'{name}: kmod_info.address is 0 in the collection; writing the header address')
+            struct.pack_into('<Q', image, at, kc.entries[name]['va'] + shift)
+        else:
+            if address != kc.entries[name]['va']:
+                raise SystemExit(f'{name}: kmod_info.address {address:#x} is not the header address')
+            struct.pack_into('<Q', image, at, address + shift)
 
     commands = []
     for cmd, raw in parse_commands(kc.data):
