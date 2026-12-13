@@ -390,6 +390,21 @@ jobs:
           python3 scripts/product.py boot
           PYTHONPATH=scripts python3 -c 'import os; from pathlib import Path; from recovery_cpu import verify_adt_cpu_profile; print("Boot ADT vCPUs verified:", verify_adt_cpu_profile(Path("out/app/kernel.macho.adt").read_bytes(), os.environ["MACOS_RECOVERY_CPU_PROFILE"]))'
           python3 scripts/product.py stage
+      - name: The boot image (plain)
+        if: always()
+        working-directory: ws
+        run: |
+          mkdir -p "$RUNNER_TEMP/bootonly"
+          cp out/product/k27/boot.img "$RUNNER_TEMP/bootonly/boot-$TAG.img"
+          cp out/product/k27/manifest.json "$RUNNER_TEMP/bootonly/manifest-$TAG.json" 2>/dev/null || true
+          ls -l "$RUNNER_TEMP/bootonly"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: boot-${{ env.TAG }}-plain
+          path: ${{ runner.temp }}/bootonly
+          if-no-files-found: warn
+          retention-days: 7
       - name: Pack the image
         working-directory: ws
         run: |
