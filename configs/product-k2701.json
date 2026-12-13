@@ -129,6 +129,6 @@
   "menu_timeout": 0,
   "base_trustcache": "artifacts/27.0.1/boot/kernel.macho.trustcache",
   "seed": "artifacts/27.0.1/disk/scratch-data.img",
-  "output": "out/product/k2701"
+  "output": "out/product/k27"
  }
 }
